@@ -1,0 +1,188 @@
+﻿@using Microsoft.AspNetCore.Identity
+@model IEnumerable<ApplicationUser>
+@inject UserManager<ApplicationUser> UserManager
+@{
+    var roles = ViewBag.Roles as List<IdentityRole> ?? new List<IdentityRole>();
+}
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+             <h2 class="fw-bold mb-1"><i class="bi bi-people-fill text-primary me-2"></i>Kullanıcı Yönetimi</h2>
+            <p class="text-muted mb-0">Sistemdeki kullanıcıları, rolleri ve yetkileri yönetin.</p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" onclick="openCreateUserModal()">
+                <i class="bi bi-person-plus-fill me-2"></i>Yeni Kullanıcı
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Admin Paneline Dön
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">Email / Kullanıcı Adı</th>
+                            <th>Ad Soyad</th>
+                            <th>Roller</th>
+                            <th class="text-end pe-4">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model)
+                        {
+                            var userRoles = await UserManager.GetRolesAsync(user);
+                            var roleStr = userRoles.FirstOrDefault() ?? "Atanmamış";
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center me-3 text-secondary" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-person-fill fs-5"></i>
+                                        </div>
+                                        <div>
+                                            <span class="d-block fw-bold text-dark">@user.Email</span>
+                                            <small class="text-muted">ID: @user.Id</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@user.FirstName @user.LastName</td>
+                                <td>
+                                    @foreach (var r in userRoles)
+                                    {
+                                        var badgeClass = r == "Admin" ? "bg-danger" : r == "Seller" ? "bg-warning text-dark" : "bg-info text-dark";
+                                        <span class="badge @badgeClass rounded-pill px-3">@r</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    @if (!userRoles.Contains("Admin")) 
+                                    {
+                                        <div class="btn-group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                    onclick="openEditUserModal('@user.Id', '@user.Email', '@user.FirstName', '@user.LastName', '@roleStr')"
+                                                    title="Düzenle">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <form asp-action="DeleteUser" asp-route-id="@user.Id" method="post" style="display:inline;" onsubmit="return confirm('UYARI: Bu kullanıcıyı ve tüm verilerini (ürünler, siparişler vb.) silmek istediğinize emin misiniz?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger ms-1" title="Sil">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small fst-italic">Yönetici</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Modal (Create/Edit) -->
+<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form id="userForm" method="post" action="/Admin/CreateUser">
+                <input type="hidden" name="id" id="userId" value="" />
+                
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="userModalTitle">Yeni Kullanıcı Ekle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body pt-4">
+                    <div class="row g-2">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold small text-uppercase">Ad</label>
+                            <input type="text" name="firstName" id="firstName" class="form-control bg-light border-0" required />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold small text-uppercase">Soyad</label>
+                            <input type="text" name="lastName" id="lastName" class="form-control bg-light border-0" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Email</label>
+                        <input type="email" name="email" id="email" class="form-control bg-light border-0" required />
+                    </div>
+
+                    <div class="mb-3" id="passwordDiv">
+                        <label class="form-label fw-bold small text-uppercase">Şifre</label>
+                        <input type="password" name="password" id="password" class="form-control bg-light border-0" />
+                        <div class="form-text small" id="passwordHelp">Yeni kullanıcı için zorunludur. Düzenlemede boş bırakılırsa değişmez (şimdilik bu özellik Create için).</div>
+                    </div>
+
+                     <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Rol</label>
+                        <select name="role" id="userRole" class="form-select bg-light border-0">
+                            <option value="">Seçiniz...</option>
+                            @foreach (var role in roles)
+                            {
+                                <option value="@role.Name">@role.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        var modal = new bootstrap.Modal(document.getElementById('userModal'));
+
+        function openCreateUserModal() {
+            document.getElementById('userModalTitle').innerText = 'Yeni Kullanıcı Ekle';
+            document.getElementById('userForm').action = '/Admin/CreateUser';
+            document.getElementById('userId').value = '';
+            
+            document.getElementById('firstName').value = '';
+            document.getElementById('lastName').value = '';
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('password').required = true;
+            document.getElementById('passwordDiv').style.display = 'block';
+            
+            document.getElementById('userRole').value = '';
+            
+            modal.show();
+        }
+
+        function openEditUserModal(id, email, firstName, lastName, role) {
+            document.getElementById('userModalTitle').innerText = 'Kullanıcı Düzenle';
+            document.getElementById('userForm').action = '/Admin/EditUser';
+            document.getElementById('userId').value = id;
+            
+            document.getElementById('firstName').value = firstName;
+            document.getElementById('lastName').value = lastName;
+            document.getElementById('email').value = email;
+            
+            // Edit modunda şifre alanı gizlensin veya isteğe bağlı olsun.
+            // Şimdilik Admin edit ekranında şifre değiştirme yok (güvenlik) veya backend desteklemiyor bu haliyle.
+            // Bu yüzden Edit'te gizleyelim.
+            document.getElementById('password').required = false;
+            document.getElementById('passwordDiv').style.display = 'none';
+
+            document.getElementById('userRole').value = role;
+
+            modal.show();
+        }
+    </script>
+}

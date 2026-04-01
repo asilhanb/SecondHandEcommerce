@@ -1,0 +1,105 @@
+﻿@model SecondHandEcommerce.Models.ViewModels.RegisterViewModel
+
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            <div class="card shadow-lg border-0 fade-in">
+                <div class="card-header">
+                    <h4 class="mb-0 text-center">
+                        <i class="bi bi-person-plus me-2"></i>Kayıt Ol
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Register" method="post">
+                        <div asp-validation-summary="All" class="alert alert-danger"></div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Ad</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-person"></i>
+                                    </span>
+                                    <input asp-for="FirstName" class="form-control" placeholder="Adınız" />
+                                </div>
+                                <span asp-validation-for="FirstName" class="text-danger small"></span>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Soyad</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-person"></i>
+                                    </span>
+                                    <input asp-for="LastName" class="form-control" placeholder="Soyadınız" />
+                                </div>
+                                <span asp-validation-for="LastName" class="text-danger small"></span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">E-posta</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light">
+                                    <i class="bi bi-envelope"></i>
+                                </span>
+                                <input asp-for="Email" class="form-control" placeholder="ornek@email.com" />
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Şifre</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-lock"></i>
+                                    </span>
+                                    <input asp-for="Password" class="form-control" type="password" placeholder="••••••••" />
+                                </div>
+                                <span asp-validation-for="Password" class="text-danger small"></span>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Şifre Tekrar</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light">
+                                        <i class="bi bi-lock-fill"></i>
+                                    </span>
+                                    <input asp-for="ConfirmPassword" class="form-control" type="password" placeholder="••••••••" />
+                                </div>
+                                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label">Kayıt Türü</label>
+                            <select asp-for="UserRole" class="form-select">
+                                <option value="Buyer">
+                                    <i class="bi bi-cart"></i> Alıcı (Ürün almak istiyorum)
+                                </option>
+                                <option value="Seller">
+                                    <i class="bi bi-shop"></i> Satıcı (Ürün satmak istiyorum)
+                                </option>
+                            </select>
+                            <span asp-validation-for="UserRole" class="text-danger small"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-success w-100 py-2">
+                            <i class="bi bi-check-circle me-2"></i>Kayıt Ol
+                        </button>
+                    </form>
+                    
+                    <hr class="my-4" />
+                    
+                    <div class="text-center">
+                        <p class="text-muted mb-0">Zaten hesabın var mı?</p>
+                        <a asp-action="Login" class="btn btn-outline-primary mt-2 w-100">
+                            <i class="bi bi-box-arrow-in-right me-2"></i>Giriş Yap
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

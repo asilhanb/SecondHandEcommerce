@@ -1,0 +1,124 @@
+﻿@model SecondHandEcommerce.Models.Cart
+
+@*
+    Proje: SecondHand E-Ticaret Sistemi (BTBS420 Projesi)
+    Geliştiriciler: Asilhan Boynukısa & Samet Arda Daştan
+    Tarih: 2024
+    Modül: Sepet Görüntüleme (Cart/Index)
+    Açıklama: Kullanıcının sepetine eklediği ürünlerin listelendiği, toplam tutarın gösterildiği ve ödeme adımına geçildiği sayfa.
+*@
+
+<div class="container mt-4 mb-5">
+    <h2 class="mb-4 fw-bold">
+        <i class="bi bi-cart3 text-primary"></i> Alışveriş Sepetim
+    </h2>
+
+    @* Durum 1: Sepet Boş İse *@
+    @if (Model.CartItems == null || !Model.CartItems.Any())
+    {
+        <div class="card shadow-sm border-0" style="max-width: 600px; margin: 0 auto;">
+            <div class="card-body text-center p-5">
+                <i class="bi bi-cart-x display-1 text-muted mb-3"></i>
+                <h4 class="mb-3">Sepetinizde henüz ürün yok</h4>
+                <p class="text-muted mb-4">Harika ürünler keşfetmek için alışverişe başlayın!</p>
+                <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">
+                    <i class="bi bi-arrow-left me-2"></i>Alışverişe Başla
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+    @* Durum 2: Sepet Dolu İse *@
+        <div class="row">
+            <!-- Sol Kolon: Ürün Listesi -->
+            <div class="col-lg-8 mb-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white border-bottom">
+                        <h5 class="mb-0 fw-semibold">
+                            <i class="bi bi-bag-check me-2"></i>Sepetinizdeki Ürünler (@Model.CartItems.Count())
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th style="width: 120px;">Ürün</th>
+                                        <th>Bilgiler</th>
+                                        <th class="text-end">Fiyat</th>
+                                        <th class="text-center" style="width: 120px;">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @* Her bir sepet kalemi için döngü *@
+                                    @foreach (var item in Model.CartItems)
+                                    {
+                                        <tr>
+                                            <!-- Ürün Resmi -->
+                                            <td>
+                                                <a asp-controller="Product" asp-action="Details" asp-route-id="@item.Product.Id">
+                                                    @{
+                                                        var imageUrl = !string.IsNullOrEmpty(item.Product.ImageUrl) && item.Product.ImageUrl.StartsWith("http") ? item.Product.ImageUrl : (!string.IsNullOrEmpty(item.Product.ImageUrl) ? Url.Content("~/" + item.Product.ImageUrl.TrimStart('/')) : Url.Content("~/images/default-product.png"));
+                                                    }
+                                                    <img src="@imageUrl" style="width: 100px; height: 100px; object-fit: cover;" class="rounded shadow-sm" onerror="this.onerror=null; this.src='@Url.Content("~/images/default-product.png")';" />
+                                                </a>
+                                            </td>
+                                            <!-- Ürün Adı ve Satıcı -->
+                                            <td class="align-middle">
+                                                <h6 class="mb-1 fw-semibold">@item.Product.Name</h6>
+                                                <small class="text-muted">
+                                                    <i class="bi bi-person"></i> Satıcı: @item.Product.Seller?.FirstName
+                                                </small>
+                                            </td>
+                                            <!-- Fiyat -->
+                                            <td class="align-middle text-end">
+                                                <span class="text-primary fw-bold fs-5">@item.Product.Price.ToString("C2")</span>
+                                            </td>
+                                            <!-- Silme Butonu -->
+                                            <td class="align-middle text-center">
+                                                <a asp-controller="Cart" asp-action="RemoveFromCart" asp-route-cartItemId="@item.Id" 
+                                                   class="btn btn-sm btn-outline-danger" 
+                                                   onclick="return confirm('Bu ürünü sepetten çıkarmak istediğinize emin misiniz?')">
+                                                    <i class="bi bi-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sağ Kolon: Sipariş Özeti ve Ödeme -->
+            <div class="col-lg-4">
+                <div class="card shadow-lg border-0 sticky-top" style="top: 100px;">
+                    <div class="card-header">
+                        <h5 class="mb-0 text-white">
+                            <i class="bi bi-receipt me-2"></i>Sipariş Özeti
+                            <a asp-controller="Cart" asp-action="Checkout" class="btn btn-success float-end">
+                                <i class="bi bi-credit-card"></i> Satın Al
+                            </a>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Toplam Tutar Hesaplama: LINQ Sum kullanılır -->
+                        <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                            <span class="fs-5">Toplam Tutar:</span>
+                            <strong class="fs-3 text-primary">@Model.CartItems.Sum(x => x.Product.Price).ToString("C2")</strong>
+                        </div>
+                        
+                        <a asp-controller="Cart" asp-action="Checkout" class="btn btn-success w-100 py-3 fs-5 mb-3">
+                            <i class="bi bi-check-circle me-2"></i>Sepeti Onayla ve Satın Al
+                        </a>
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-arrow-left me-2"></i>Alışverişe Devam Et
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

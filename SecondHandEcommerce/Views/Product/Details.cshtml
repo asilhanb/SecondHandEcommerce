@@ -1,0 +1,167 @@
+﻿@model SecondHandEcommerce.Models.Product
+
+@*
+    Proje: SecondHand E-Ticaret Sistemi (BTBS420 Projesi)
+    Geliştiriciler: Asilhan Boynukısa & Samet Arda Daştan
+    Tarih: 2024
+    Modül: Ürün Detay Sayfası (Product/Details)
+    Açıklama: Seçilen ürünün tüm özelliklerinin (Fiyat, Açıklama, Satıcı vb.) görüntülendiği ve sepete ekleme işleminin yapıldığı ekran.
+*@
+
+@section Scripts {
+    <script>
+        // Sayfa yüklendiğinde favori durumunu kontrol et
+        $(document).ready(function() {
+            checkFavoriteStatus(@Model.Id);
+        });
+
+        // Ürünün favoride olup olmadığını kontrol eden fonksiyon
+        function checkFavoriteStatus(productId) {
+            $.get('/Favorite/IsFavorite?productId=' + productId, function(data) {
+                if (data.isFavorite) {
+                    // Eğer favorideyse butonu "Dolu Kalp" yap
+                    $('#favoriteBtn-' + productId).removeClass('btn-outline-danger').addClass('btn-danger');
+                    $('#favoriteIcon-' + productId).removeClass('bi-heart').addClass('bi-heart-fill');
+                    $('#favoriteText-' + productId).text('Favorilerden Çıkar');
+                }
+            });
+        }
+
+        // Favori Ekleme/Çıkarma İşlemi
+        function toggleFavorite(productId) {
+            var btn = $('#favoriteBtn-' + productId);
+            var icon = $('#favoriteIcon-' + productId);
+            var text = $('#favoriteText-' + productId);
+            
+            if (btn.hasClass('btn-danger')) {
+                // Durum: Zaten favoride, ÇIKARMA işlemi yap
+                $.post('/Favorite/RemoveFromFavorites', { productId: productId }, function(data) {
+                    if (data.success) {
+                        btn.removeClass('btn-danger').addClass('btn-outline-danger');
+                        icon.removeClass('bi-heart-fill').addClass('bi-heart');
+                        text.text('Favorilere Ekle');
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success(data.message);
+                        }
+                    }
+                });
+            } else {
+                // Durum: Favoride değil, EKLEME işlemi yap
+                $.post('/Favorite/AddToFavorites', { productId: productId }, function(data) {
+                    if (data.success) {
+                        btn.removeClass('btn-outline-danger').addClass('btn-danger');
+                        icon.removeClass('bi-heart').addClass('bi-heart-fill');
+                        text.text('Favorilerden Çıkar');
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success(data.message);
+                        }
+                    } else {
+                        if (typeof toastr !== 'undefined') {
+                            toastr.error(data.message);
+                        }
+                    }
+                });
+            }
+        }
+    </script>
+}
+
+<div class="container mt-4 mb-5">
+    <div class="card shadow-lg border-0 fade-in">
+        <div class="row g-0">
+            <!-- SOL TARA: Ürün Görseli -->
+            <div class="col-md-6 bg-light d-flex align-items-center justify-content-center p-4">
+                <div class="product-image-container w-100" style="max-width: 500px;">
+                    @{
+                        // Görsel URL kontrolü
+                        var imageUrl = !string.IsNullOrEmpty(Model.ImageUrl) && Model.ImageUrl.StartsWith("http") ? Model.ImageUrl : (!string.IsNullOrEmpty(Model.ImageUrl) ? Url.Content("~/" + Model.ImageUrl.TrimStart('/')) : Url.Content("~/images/default-product.png"));
+                    }
+                    <img src="@imageUrl" class="img-fluid rounded" style="max-height: 600px; object-fit: contain;" alt="@Model.Name" onerror="this.onerror=null; this.src='@Url.Content("~/images/default-product.png")';">
+                    
+                    @* Eğer ürün satılmışsa üzerine etiket yapıştır *@
+                    @if (Model.IsSold)
+                    {
+                        <div class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center rounded" style="background: rgba(0,0,0,0.7);">
+                            <span class="badge bg-danger fs-4 px-4 py-2">SATILDI</span>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- SAĞ TARAF: Ürün Bilgileri -->
+            <div class="col-md-6">
+                <div class="card-body p-5">
+                    <!-- Kategori ve Tarih -->
+                    <div class="mb-3 d-flex align-items-center gap-3 flex-wrap">
+                        <span class="badge bg-warning px-4 py-2">
+                            <i class="bi bi-tag-fill me-1"></i> @Model.Category?.Name
+                        </span>
+                        <span class="text-muted d-flex align-items-center gap-1">
+                            <i class="bi bi-calendar3"></i> @Model.CreatedDate.ToString("dd MMMM yyyy")
+                        </span>
+                    </div>
+
+                    <!-- Başlık ve Fiyat -->
+                    <h1 class="display-5 fw-bold text-dark mb-4">@Model.Name</h1>
+
+                    <div class="mb-4">
+                        <h2 class="product-price fw-bold display-4 mb-0">@Model.Price.ToString("C2")</h2>
+                    </div>
+
+                    <!-- Açıklama -->
+                    <div class="mb-4">
+                        <h5 class="fw-semibold mb-3">Ürün Açıklaması</h5>
+                        <p class="card-text fs-5 text-muted lh-lg">
+                            @Model.Description
+                        </p>
+                    </div>
+
+                    <hr class="my-4" />
+
+                    <!-- Satıcı Bilgisi Alanı -->
+                    <div class="d-flex align-items-center mb-4 p-4 rounded" style="background: linear-gradient(135deg, rgba(14, 165, 233, 0.05) 0%, rgba(14, 165, 233, 0.02) 100%); border: 1px solid rgba(14, 165, 233, 0.1);">
+                        <div class="text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-lg" style="width: 64px; height: 64px; font-size: 1.5rem; background: var(--primary-gradient);">
+                            @Model.Seller?.FirstName.Substring(0, 1) <!-- Satıcı isminin baş harfi -->
+                        </div>
+                        <div class="ms-3">
+                            <h6 class="mb-1 fw-bold text-dark">Satıcı</h6>
+                            <small class="text-muted d-flex align-items-center gap-1">
+                                <i class="bi bi-person-circle"></i>
+                                @Model.Seller?.FirstName @Model.Seller?.LastName
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Aksiyon Butonları (Favori ve Sepet) -->
+                    @if (User.Identity.IsAuthenticated && !Model.IsSold)
+                    {
+                        <div class="mb-3">
+                            <button id="favoriteBtn-@Model.Id" class="btn btn-outline-danger w-100 py-2" onclick="toggleFavorite(@Model.Id)">
+                                <i class="bi bi-heart" id="favoriteIcon-@Model.Id"></i> <span id="favoriteText-@Model.Id">Favorilere Ekle</span>
+                            </button>
+                        </div>
+                    }
+                    
+                    <div class="d-grid gap-2">
+                        @if (Model.IsSold)
+                        {
+                            <button class="btn btn-secondary btn-lg py-3" disabled>
+                                <i class="bi bi-x-circle me-2"></i>Bu Ürün Satıldı
+                            </button>
+                        }
+                        else
+                        {
+                            <a asp-controller="Cart" asp-action="AddToCart" asp-route-productId="@Model.Id" class="btn btn-primary btn-lg py-3">
+                                <i class="bi bi-cart-plus-fill me-2"></i> Sepete Ekle
+                            </a>
+                        }
+
+                        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary mt-2">
+                            <i class="bi bi-arrow-left me-2"></i>Alışverişe Dön
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

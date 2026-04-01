@@ -1,0 +1,169 @@
+﻿@model IEnumerable<SecondHandEcommerce.Models.Category>
+
+<div class="container mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="bi bi-tag-fill text-primary me-2"></i>Kategori Yönetimi</h2>
+            <p class="text-muted mb-0">Ürün kategorilerini ve alt kategorileri buradan yönetebilirsiniz.</p>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#categoryModal" onclick="openCreateModal()">
+                <i class="bi bi-plus-lg me-2"></i>Yeni Kategori
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-2"></i>Admin Paneline Dön
+            </a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 rounded-4">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th class="ps-4">ID</th>
+                            <th>Kategori Adı</th>
+                            <th>Üst Kategori</th>
+                            <th>Açıklama</th>
+                            <th class="text-end pe-4">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td class="ps-4 text-muted">#@item.Id</td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="category-icon me-3 bg-light rounded-circle d-flex align-items-center justify-content-center text-primary" style="width: 40px; height: 40px;">
+                                            <i class="bi bi-tag"></i>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0 fw-bold text-dark">@item.Name</h6>
+                                            @if(item.ParentCategory != null)
+                                            {
+                                                <small class="text-muted d-block d-md-none">Üst: @item.ParentCategory.Name</small>
+                                            }
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if(item.ParentCategory != null)
+                                    {
+                                        <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-10 rounded-pill px-3">
+                                            <i class="bi bi-arrow-return-right me-1"></i>@item.ParentCategory.Name
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-10 rounded-pill px-3">Ana Kategori</span>
+                                    }
+                                </td>
+                                <td class="text-muted text-truncate" style="max-width: 200px;">
+                                    @item.Description
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-sm btn-outline-primary" 
+                                                onclick="openEditModal(@item.Id, '@item.Name', '@item.Description', '@(item.ParentCategoryId ?? 0)')"
+                                                title="Düzenle">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form asp-action="DeleteCategory" asp-route-id="@item.Id" method="post" style="display:inline;" onsubmit="return confirm('Bu kategoriyi silmek istediğinize emin misiniz?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger ms-1" title="Sil">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Modal (Create/Edit) -->
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form id="categoryForm" method="post" action="/Admin/CreateCategory">
+                <input type="hidden" name="id" id="categoryId" value="0" />
+                
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold" id="modalTitle">Yeni Kategori Ekle</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body pt-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Kategori Adı</label>
+                        <input type="text" name="name" id="categoryName" class="form-control form-control-lg bg-light border-0" required placeholder="Örn: Elektronik" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Üst Kategori</label>
+                        <select name="parentCategoryId" id="parentCategoryId" class="form-select form-select-lg bg-light border-0">
+                            <option value="0">-- Ana Kategori --</option>
+                            @foreach (var cat in Model)
+                            {
+                                <option value="@cat.Id">@cat.Name</option>
+                            }
+                        </select>
+                        <div class="form-text">Eğer bu bir ana kategori olacaksa seçim yapmayın.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold small text-uppercase">Açıklama</label>
+                        <textarea name="description" id="categoryDescription" class="form-control bg-light border-0" rows="3" placeholder="Kategori açıklaması..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openCreateModal() {
+            document.getElementById('modalTitle').innerText = 'Yeni Kategori Ekle';
+            document.getElementById('categoryForm').action = '/Admin/CreateCategory';
+            document.getElementById('categoryId').value = '0';
+            document.getElementById('categoryName').value = '';
+            document.getElementById('categoryDescription').value = '';
+            document.getElementById('parentCategoryId').value = '0';
+        }
+
+        function openEditModal(id, name, description, parentId) {
+            document.getElementById('modalTitle').innerText = 'Kategoriyi Düzenle';
+            document.getElementById('categoryForm').action = '/Admin/EditCategory';
+            document.getElementById('categoryId').value = id;
+            document.getElementById('categoryName').value = name;
+            document.getElementById('categoryDescription').value = description;
+            
+            // Parent select logic: avoid selecting self as parent
+            var select = document.getElementById('parentCategoryId');
+            select.value = parentId;
+            
+            // Disable self in dropdown to prevent circular reference (basic check)
+             for (var i = 0; i < select.options.length; i++) {
+                if (select.options[i].value == id) {
+                    select.options[i].disabled = true;
+                } else {
+                    select.options[i].disabled = false;
+                }
+            }
+            
+            var modal = new bootstrap.Modal(document.getElementById('categoryModal'));
+            modal.show();
+        }
+    </script>
+}

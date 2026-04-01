@@ -1,0 +1,276 @@
+﻿@model IEnumerable<SecondHandEcommerce.Models.Product>
+
+@*
+    Proje: SecondHand E-Ticaret Sistemi (BTBS420 Projesi)
+    Geliştiriciler: Asilhan Boynukısa & Samet Arda Daştan
+    Modül: Ana Sayfa Arayüzü (Home/Index)
+    Açıklama: Vitrin ürünlerinin listelendiği, kategori filtrelemesinin ve arama işleminin yapıldığı ana sayfa tasarımı.
+*@
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    // Controller'dan gelen verileri güvenli bir şekilde değişkenlere alıyoruz.
+    var categories = ViewBag.Categories as List<SecondHandEcommerce.Models.Category> ?? new List<SecondHandEcommerce.Models.Category>();
+    var featuredProducts = ViewBag.FeaturedProducts as List<SecondHandEcommerce.Models.Product> ?? new List<SecondHandEcommerce.Models.Product>();
+    var favoriteCounts = ViewBag.FavoriteCounts as Dictionary<int, int> ?? new Dictionary<int, int>();
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Sayfa yüklendiğinde favori butonlarının durumunu kontrol et
+            $('.product-like-btn').each(function() {
+                var btn = $(this);
+                var productId = btn.data('id');
+                checkFavoriteStatus(productId, btn);
+            });
+        });
+
+        // Ürünün favoride olup olmadığını sunucudan kontrol eden fonksiyon
+        function checkFavoriteStatus(productId, btn) {
+            $.get('/Favorite/IsFavorite?productId=' + productId, function(data) {
+                if (data.isFavorite) {
+                    btn.addClass('text-danger');
+                    btn.find('i').removeClass('bi-heart').addClass('bi-heart-fill');
+                }
+            });
+        }
+
+        // Favoriye Ekleme/Çıkarma İşlemi (AJAX)
+        // Sayfa yenilenmeden dinamik olarak işlem yapar.
+        function toggleFavorite(productId, btn) {
+            var icon = $(btn).find('i');
+            
+            if (icon.hasClass('bi-heart-fill')) {
+                // Zaten favorideyse çıkar
+                $.post('/Favorite/RemoveFromFavorites', { productId: productId }, function(data) {
+                    if (data.success) {
+                        icon.removeClass('bi-heart-fill').addClass('bi-heart');
+                        $(btn).removeClass('text-danger');
+                        if (typeof toastr !== 'undefined') toastr.success(data.message);
+                    }
+                });
+            } else {
+                // Favoride değilse ekle
+                $.post('/Favorite/AddToFavorites', { productId: productId }, function(data) {
+                    if (data.success) {
+                        icon.removeClass('bi-heart').addClass('bi-heart-fill');
+                        $(btn).addClass('text-danger');
+                        if (typeof toastr !== 'undefined') toastr.success(data.message);
+                    } else {
+                        // Hata varsa (örn: giriş yapılmamışsa)
+                        if (typeof toastr !== 'undefined') toastr.error(data.message);
+                    }
+                });
+            }
+        }
+    </script>
+}
+
+<!-- Hero Section: Karşılama ve Tanıtım Alanı -->
+<div class="hero-wrapper">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6 hero-content">
+                <h1 class="hero-title">
+                    Dolabını Yenile,<br>
+                    <span class="text-gradient">Tarzını Keşfet</span>
+                </h1>
+                <p class="hero-subtitle">
+                    Binlerce marka, benzersiz parçalar ve güvenli alışveriş deneyimi seni bekliyor.
+                    Kullanmadıklarını sat, hayallerini al.
+                </p>
+                <div class="d-flex gap-3">
+                    @* Rol Bazlı Buton Gösterimi: Satıcı veya Admin ise "Ürün Sat" butonu çıkar *@
+                    @if (User.IsInRole("Seller") || User.IsInRole("Admin"))
+                    {
+                        <a asp-controller="Product" asp-action="Create" class="btn btn-primary btn-lg">
+                            <i class="bi bi-plus-lg me-2"></i>Hemen Sat
+                        </a>
+                    }
+                    @* Giriş yapmamış kullanıcıya "Kayıt Ol" butonunu göster *@
+                    else if (!User.Identity.IsAuthenticated)
+                    {
+                        <a asp-controller="Account" asp-action="Register" class="btn btn-primary btn-lg">
+                            <i class="bi bi-person-plus me-2"></i>Kayıt Ol
+                        </a>
+                    }
+                    <a href="#products" class="btn btn-outline-primary btn-lg">
+                        Keşfetmeye Başla
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 d-none d-lg-block hero-image-wrapper">
+                <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?q=80&w=2070&auto=format&fit=crop" 
+                     alt="Moda Alışverişi" 
+                     class="img-fluid hero-img">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container mb-5">
+    <!-- Kategori Listesi Bölümü -->
+    @if (categories.Any())
+    {
+        <div class="section-header d-flex justify-content-between align-items-center mb-4">
+            <h2 class="section-title mb-0">Kategoriler</h2>
+            <a asp-action="Index" class="btn btn-outline-primary rounded-pill px-4">
+                Bütün Kategoriler <i class="bi bi-arrow-right ms-2"></i>
+            </a>
+        </div>
+        
+        <div class="row g-3 mb-5">
+            @{
+                // Yardımcı Fonksiyon: Kategori ismine göre ikon belirler.
+                // Bu C# kod bloğu sadece View içinde geçerli lokal bir fonksiyondur.
+                string GetIconForCategory(string name) {
+                    name = name.ToLower();
+                    if (name.Contains("elektronik")) return "bi-laptop";
+                    if (name.Contains("telefon")) return "bi-phone";
+                    if (name.Contains("giyim") || name.Contains("moda")) return "bi-bag";
+                    if (name.Contains("kitap")) return "bi-book";
+                    if (name.Contains("spor")) return "bi-bicycle";
+                    if (name.Contains("ev") || name.Contains("mobilya")) return "bi-house";
+                    if (name.Contains("kozmetik")) return "bi-magic";
+                    if (name.Contains("oyun") || name.Contains("hobi")) return "bi-controller";
+                    if (name.Contains("araç")) return "bi-car-front";
+                    return "bi-tag"; // Varsayılan ikon
+                }
+            }
+
+            @* İlk 6 kategoriyi göster *@
+            @foreach (var category in categories.Take(6))
+            {
+                <div class="col-6 col-md-4 col-lg-2">
+                    <a asp-action="Index" asp-route-categoryId="@category.Id" class="category-card text-decoration-none h-100 p-3 d-flex flex-column align-items-center justify-content-center text-center bg-white shadow-sm rounded-4 border-0 transition-all hover-lift">
+                        <div class="category-icon mb-3 d-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                            <i class="bi @GetIconForCategory(category.Name)"></i>
+                        </div>
+                        <h6 class="fw-bold text-dark mb-1">@category.Name</h6>
+                        <small class="text-muted">@category.Products?.Count() Ürün</small>
+                    </a>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Öne Çıkan Ürünler Bölümü -->
+    @if (featuredProducts.Any())
+    {
+        <div class="section-header">
+            <h2 class="section-title">Öne Çıkanlar</h2>
+        </div>
+        <div class="row g-4 mb-5">
+            @foreach (var item in featuredProducts)
+            {
+                <div class="col-sm-6 col-md-4 col-lg-3">
+                    <div class="product-card">
+                        <div class="product-img-container">
+                             @* Görsel URL kontrolü: Http ile başlıyorsa direkt link, yoksa local dosya yolu *@
+                            @{
+                                var imageUrl = !string.IsNullOrEmpty(item.ImageUrl) && item.ImageUrl.StartsWith("http") 
+                                    ? item.ImageUrl 
+                                    : (!string.IsNullOrEmpty(item.ImageUrl) ? Url.Content("~/" + item.ImageUrl.TrimStart('/')) : Url.Content("~/images/default-product.png"));
+                            }
+                            <img src="@imageUrl" alt="@item.Name" class="product-img" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block;" onerror="this.onerror=null; this.src='@Url.Content("~/images/default-product.png")';">
+                            
+                            @* Satıldı Etiketi *@
+                            @if (item.IsSold)
+                            {
+                                <span class="badge bg-danger position-absolute top-0 start-0 m-2">Satıldı</span>
+                            }
+                            
+                            @* Favori Butonu (Giriş yapmışsa ve ürün satılmamışsa göster) *@
+                            @if (User.Identity.IsAuthenticated && !item.IsSold)
+                            {
+                                <button class="product-like-btn" data-id="@item.Id" onclick="toggleFavorite(@item.Id, this)">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+                            }
+                        </div>
+                        <a asp-controller="Product" asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none h-100 d-flex flex-column">
+                            <div class="product-info">
+                                <h3 class="product-title">@item.Name</h3>
+                                <div class="product-meta">
+                                    <span>@item.Category?.Name</span>
+                                </div>
+                                <div class="product-price">
+                                    @item.Price.ToString("C2")
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <!-- Tüm Ürünler Listesi -->
+    <div id="products" class="section-header">
+        <h2 class="section-title">
+            @(featuredProducts.Any() ? "Diğer Ürünler" : "Tüm Ürünler")
+        </h2>
+    </div>
+
+    @* Eğer ürün listesi boşsa mesaj göster *@
+    @if (!Model.Any() && !featuredProducts.Any())
+    {
+        <div class="text-center py-5">
+            <div class="mb-4">
+                <i class="bi bi-inbox text-muted" style="font-size: 4rem;"></i>
+            </div>
+            <h3 class="h4 text-muted">Henüz ürün bulunmuyor</h3>
+            <p class="text-muted mb-4">İlk ilanı sen ver ve satışa başla!</p>
+            @if (User.IsInRole("Seller") || User.IsInRole("Admin"))
+            {
+                <a asp-controller="Product" asp-action="Create" class="btn btn-primary">
+                    Ürün Ekle
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var item in Model)
+            {
+                <div class="col-sm-6 col-md-4 col-lg-3">
+                    <div class="product-card">
+                        <div class="product-img-container">
+                            @{
+                                var imageUrl = !string.IsNullOrEmpty(item.ImageUrl) && item.ImageUrl.StartsWith("http") 
+                                    ? item.ImageUrl 
+                                    : (!string.IsNullOrEmpty(item.ImageUrl) ? Url.Content("~/" + item.ImageUrl.TrimStart('/')) : Url.Content("~/images/default-product.png"));
+                            }
+                            <img src="@imageUrl" alt="@item.Name" class="product-img" style="width: 100%; aspect-ratio: 1/1; object-fit: cover; display: block;" onerror="this.onerror=null; this.src='@Url.Content("~/images/default-product.png")';">
+                            
+                            @if (item.IsSold)
+                            {
+                                <span class="badge bg-danger position-absolute top-0 start-0 m-2">Satıldı</span>
+                            }
+                            
+                            @if (User.Identity.IsAuthenticated && !item.IsSold)
+                            {
+                                <button class="product-like-btn" data-id="@item.Id" onclick="toggleFavorite(@item.Id, this)">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+                            }
+                        </div>
+                        <a asp-controller="Product" asp-action="Details" asp-route-id="@item.Id" class="text-decoration-none h-100 d-flex flex-column">
+                            <div class="product-info">
+                                <h3 class="product-title">@item.Name</h3>
+                                <div class="product-meta">
+                                    <span>@item.Category?.Name</span>
+                                </div>
+                                <div class="product-price">
+                                    @item.Price.ToString("C2")
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

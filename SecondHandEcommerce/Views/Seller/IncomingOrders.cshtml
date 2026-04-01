@@ -1,0 +1,75 @@
+@model IEnumerable<SecondHandEcommerce.Models.OrderItem>
+
+<div class="container mt-4">
+    <h2>Gelen Siparişler (Mağaza Paneli)</h2>
+    
+    @if (!Model.Any())
+    {
+        <div class="alert alert-info">Henüz ürünlerinizden sipariş verilmedi.</div>
+    }
+    else
+    {
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Sipariş No</th>
+                    <th>Tarih</th>
+                    <th>Ürün</th>
+                    <th>Alıcı</th>
+                    <th>Adres</th>
+                    <th>Adet</th>
+                    <th>Kazanç</th>
+                    <th>Durum</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td>#@item.OrderId</td>
+                        <td>@item.Order.OrderDate.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <img src="@item.Product.ImageUrl" width="50" height="50" class="rounded me-2"/>
+                                @item.Product.Name
+                            </div>
+                        </td>
+                        <td>
+                            @if (item.Order.User != null)
+                            {
+                                <div>@item.Order.User.FirstName @item.Order.User.LastName</div>
+                                <small class="text-muted">@item.Order.User.Email</small>
+                            }
+                            else
+                            {
+                                <span>Misafir</span>
+                            }
+                        </td>
+                        <td>
+                            @item.Order.City / @item.Order.District
+                            <br/>
+                            <small>@item.Order.AddressTitle</small>
+                        </td>
+                        <td>@item.Quantity</td>
+                        <td class="fw-bold text-success">
+                            @((item.Price * item.Quantity).ToString("C2"))
+                        </td>
+                         <td>
+                            <form asp-action="UpdateItemStatus" method="post" class="d-flex gap-2">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                    <!option value="Sipariş Alındı" @(item.Status == "Sipariş Alındı" ? "selected" : "")>Sipariş Alındı</!option>
+                                    <!option value="Hazırlanıyor" @(item.Status == "Hazırlanıyor" ? "selected" : "")>Hazırlanıyor</!option>
+                                    <!option value="Kargoya Verildi" @(item.Status == "Kargoya Verildi" ? "selected" : "")>Kargoya Verildi</!option>
+                                    <!option value="Teslim Edildi" @(item.Status == "Teslim Edildi" ? "selected" : "")>Teslim Edildi</!option>
+                                    <!option value="İptal Edildi" @(item.Status == "İptal Edildi" ? "selected" : "")>İptal Edildi</!option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Güncelle</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
